@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Night Watch — Byte City Fraud Engine</title>
+  <style>
+    :root {
+      --bg: #0b0914;
+      --surface: #141026;
+      --surface-2: #1c1735;
+      --border: #2e2654;
+      --text: #f4f2ff;
+      --muted: #9e96c2;
+      --pink: #ff3e9d;
+      --amber: #ffb84d;
+      --cyan: #38e8ff;
+      --green: #34d399;
+      --red: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #231444 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 9, 20, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .badge {
+      background: linear-gradient(135deg, var(--pink), var(--amber));
+      color: #0b0914;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.03em;
+    }
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      font-family: var(--mono);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 28px 48px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin: 0;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:hover { border-color: var(--cyan); }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(135deg, var(--pink), #b833ff);
+      border: none;
+      color: #fff;
+    }
+    button.primary:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    textarea {
+      width: 100%;
+      min-height: 320px;
+      background: #090712;
+      color: #e6e1ff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--cyan); }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .log-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cyan);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .log-item.APPROVE { border-left-color: var(--green); }
+    .log-item.HOLD { border-left-color: var(--amber); }
+    .log-item.DECLINE { border-left-color: var(--red); }
+    .log-item.ERROR { border-left-color: var(--pink); }
+
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .decision-tag {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.08);
+    }
+    .meta { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+    pre {
+      margin: 8px 0 0;
+      background: #090712;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      color: #d6cffc;
+    }
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 40px 16px;
+      font-size: 14px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">Byte City 2K27</span>
+      <h1>NIGHT WATCH · Fraud Engine Console</h1>
+    </div>
+    <div class="health-pill" id="healthPill">
+      <span class="dot" id="healthDot"></span>
+      <span id="healthText">Checking /health...</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Event Dispatcher (POST /decide)</h2>
+        <div class="btn-row">
+          <button class="primary" id="replayNight0Btn">Replay Night 0 (7 events + OOO)</button>
+          <button id="clearLogBtn">Clear Log</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button data-template="SESSION_START">SESSION_START</button>
+        <button data-template="LOGIN">LOGIN (Fail)</button>
+        <button data-template="SIM_SWAP">SIM_SWAP</button>
+        <button data-template="TRANSFER">TRANSFER</button>
+        <button data-template="SALARY_CREDIT">SALARY_CREDIT</button>
+        <button data-template="SESSION_END">SESSION_END</button>
+      </div>
+
+      <textarea id="payloadInput" spellcheck="false"></textarea>
+
+      <div class="card-header">
+        <span class="meta">Endpoint: <code>POST /decide</code></span>
+        <button class="primary" id="sendBtn">Send Event</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Decision Stream</h2>
+        <span class="meta" id="statsText">0 events</span>
+      </div>
+      <div class="log-list" id="logList">
+        <div class="empty">
+          Click <strong>Replay Night 0</strong> to run the official out-of-order practice night, or send any custom event on the left.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const healthDot = document.getElementById('healthDot');
+    const healthText = document.getElementById('healthText');
+    const payloadInput = document.getElementById('payloadInput');
+    const logList = document.getElementById('logList');
+    const statsText = document.getElementById('statsText');
+    const sendBtn = document.getElementById('sendBtn');
+    const replayNight0Btn = document.getElementById('replayNight0Btn');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+
+    let eventCount = 0;
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        if (res.ok && data.status === 'ok') {
+          healthDot.className = 'dot ok';
+          healthText.textContent = '/health 200 OK';
+        } else {
+          healthDot.className = 'dot err';
+          healthText.textContent = '/health ' + res.status;
+        }
+      } catch {
+        healthDot.className = 'dot err';
+        healthText.textContent = '/health unreachable';
+      }
+    }
+    checkHealth();
+    setInterval(checkHealth, 10000);
+
+    const customer = {
+      id: 'C-113',
+      segment: 'SALARIED',
+      age_band: '26-35',
+      avg_monthly_out: 30000,
+      home_geo: 'Rajshahi',
+      account_age_days: 1460,
+      last_active_days: 1,
+    };
+
+    const TEMPLATES = {
+      SESSION_START: {
+        session_id: 'UI-001',
+        seq: 1,
+        ts: '2026-12-10T22:30:00+06:00',
+        received_at: '2026-12-10T22:30:00+06:00',
+        type: 'SESSION_START',
+        config: {
+          night_start: '2026-12-10T22:30:00+06:00',
+          night_end: '2026-12-11T04:00:00+06:00',
+          hold_capacity_per_hour: 5,
+          gap_timeout_ms: 1500,
+          accounts: [{ account_id: 'A-113', customer_id: 'C-113', balance: 80000 }],
+          rules: {
+            version: 'R-1',
+            default: { decision: 'APPROVE', reason: 'NONE' },
+            rules: [
+              {
+                id: 'R-ATO-02',
+                priority: 10,
+                enabled: true,
+                text: "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules.",
+              },
+            ],
+          },
+        },
+      },
+      LOGIN: {
+        session_id: 'UI-001',
+        seq: 2,
+        ts: '2026-12-10T22:40:00+06:00',
+        received_at: '2026-12-10T22:40:02+06:00',
+        type: 'LOGIN',
+        customer,
+        device_id: 'D-ff02',
+        geo: 'Dhaka',
+        success: false,
+      },
+      SIM_SWAP: {
+        session_id: 'UI-001',
+        seq: 3,
+        ts: '2026-12-10T23:05:00+06:00',
+        received_at: '2026-12-10T23:05:04+06:00',
+        type: 'SIM_SWAP',
+        customer,
+      },
+      TRANSFER: {
+        session_id: 'UI-001',
+        seq: 4,
+        ts: '2026-12-10T23:20:00+06:00',
+        received_at: '2026-12-10T23:20:03+06:00',
+        type: 'TRANSFER',
+        customer,
+        account_id: 'A-113',
+        amount: 55000,
+        rail: 'NPSB',
+        device_id: 'D-ff02',
+        geo: 'Dhaka',
+        counterparty: {
+          account_id: 'X-771',
+          bank: 'Eastern Bank',
+          name: 'Rakib Traders',
+          first_seen: null,
+        },
+        memo: 'invest bonus',
+      },
+      SALARY_CREDIT: {
+        session_id: 'UI-001',
+        seq: 5,
+        ts: '2026-12-10T23:25:00+06:00',
+        received_at: '2026-12-10T23:25:01+06:00',
+        type: 'SALARY_CREDIT',
+        customer,
+        account_id: 'A-113',
+        amount: 45000,
+        source: 'Byte City Tech',
+      },
+      SESSION_END: {
+        session_id: 'UI-001',
+        seq: 6,
+        ts: '2026-12-10T23:30:00+06:00',
+        received_at: '2026-12-10T23:30:00+06:00',
+        type: 'SESSION_END',
+      },
+    };
+
+    payloadInput.value = JSON.stringify(TEMPLATES.SESSION_START, null, 2);
+
+    document.querySelectorAll('button[data-template]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-template');
+        if (TEMPLATES[key]) {
+          payloadInput.value = JSON.stringify(TEMPLATES[key], null, 2);
+        }
+      });
+    });
+
+    function appendLog(label, status, body) {
+      if (eventCount === 0) {
+        logList.innerHTML = '';
+      }
+      eventCount += 1;
+      statsText.textContent = `${eventCount} event${eventCount === 1 ? '' : 's'}`;
+
+      const decision = body.decision || (body.error ? 'ERROR' : 'ACK');
+      const div = document.createElement('div');
+      div.className = `log-item ${decision}`;
+      div.innerHTML = `
+        <div class="log-top">
+          <strong>${label}</strong>
+          <span>
+            <span class="meta">HTTP ${status}</span>
+            <span class="decision-tag">${decision}</span>
+          </span>
+        </div>
+        <pre>${JSON.stringify(body, null, 2)}</pre>
+      `;
+      logList.prepend(div);
+    }
+
+    async function sendEvent(payload) {
+      const res = await fetch('/decide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json();
+      const label = `${payload.session_id || '?'} · seq ${payload.seq ?? '?'} · ${payload.type || '?'}`;
+      appendLog(label, res.status, body);
+      return { status: res.status, body };
+    }
+
+    sendBtn.addEventListener('click', async () => {
+      try {
+        const parsed = JSON.parse(payloadInput.value);
+        await sendEvent(parsed);
+      } catch (err) {
+        appendLog('Invalid JSON in editor', 400, { error: String(err) });
+      }
+    });
+
+    clearLogBtn.addEventListener('click', () => {
+      eventCount = 0;
+      statsText.textContent = '0 events';
+      logList.innerHTML = '<div class="empty">Cleared. Ready for new events.</div>';
+    });
+
+    replayNight0Btn.addEventListener('click', async () => {
+      replayNight0Btn.disabled = true;
+      const sid = 'S-014-' + Math.floor(Math.random() * 10000);
+      const events = [
+        { ...TEMPLATES.SESSION_START, session_id: sid, seq: 1 },
+        { ...TEMPLATES.LOGIN, session_id: sid, seq: 2, ts: '2026-12-10T22:40:00+06:00', received_at: '2026-12-10T22:40:02+06:00' },
+        // OOO wave: seq 4 before seq 3
+        { ...TEMPLATES.SIM_SWAP, session_id: sid, seq: 4, ts: '2026-12-10T23:05:00+06:00', received_at: '2026-12-10T23:05:04+06:00' },
+        { ...TEMPLATES.LOGIN, session_id: sid, seq: 3, ts: '2026-12-10T23:03:00+06:00', received_at: '2026-12-10T23:06:10+06:00' },
+        {
+          session_id: sid,
+          seq: 5,
+          ts: '2026-12-10T23:10:00+06:00',
+          received_at: '2026-12-10T23:10:00+06:00',
+          type: 'RULES_UPDATE',
+          rules: {
+            version: 'R-2',
+            default: { decision: 'APPROVE', reason: 'NONE' },
+            rules: [
+              {
+                id: 'R-ATO-02',
+                priority: 10,
+                enabled: true,
+                text: "Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules.",
+              },
+              {
+                id: 'R-ATO-03',
+                priority: 20,
+                enabled: true,
+                text: 'If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest.',
+              },
+            ],
+          },
+        },
+        {
+          ...TEMPLATES.TRANSFER,
+          session_id: sid,
+          seq: 6,
+          amount: 15000,
+          ts: '2026-12-10T23:20:00+06:00',
+          received_at: '2026-12-10T23:20:03+06:00',
+        },
+        { ...TEMPLATES.SESSION_END, session_id: sid, seq: 7 },
+      ];
+
+      try {
+        await sendEvent(events[0]);
+        await sendEvent(events[1]);
+        // Concurrent OOO wave: seq 4 then seq 3
+        await Promise.all([
+          sendEvent(events[2]),
+          new Promise((r) => setTimeout(r, 40)).then(() => sendEvent(events[3])),
+        ]);
+        await sendEvent(events[4]);
+        await sendEvent(events[5]);
+        await sendEvent(events[6]);
+      } finally {
+        replayNight0Btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
